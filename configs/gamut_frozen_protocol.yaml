@@ -1,0 +1,46 @@
+# Frozen GAMUT Calibration and Cross-Fitting Protocol
+protocol:
+  outer_folds: 5
+  stratified: true
+  split_seed: 42
+  early_stopping_split: 0.85
+  nominal_miscoverage_levels: [0.32, 0.05]   # 68% and 95% forecast bands
+  scale_floor: 0.05                          # sigma_hat = max(|q84 - q16| / 2, 0.05)
+
+lightgbm_forecaster:
+  num_leaves: 127
+  min_child_samples: 100
+  feature_fraction: 0.60
+  bagging_fraction: 0.80
+  bagging_freq: 1
+  quantiles: [0.025, 0.16, 0.50, 0.84, 0.975]
+  learning_rate:
+    ztf: 0.05
+    default: 0.10
+  max_subsampled_targets_per_train_object:
+    ztf: 24
+    default: 16
+
+c1_hypothesis_density:
+  standardized_residual_support: [-60.0, 60.0]
+  bandwidth_rule: "2x_silverman"
+  sparse_bin_pooling_min_points: 150
+  leave_one_object_out_scoring: true
+
+c2_posterior_calibration:
+  method: "temperature_scaling"
+  objective: "calibration_cross_entropy"
+
+c3_dual_level_set:
+  adaptive_cell_merge_rule: "ceil(2 / alpha)"
+  crc_eligibility_min_objects: "ceil(1 / alpha - 1)"
+  stopping_tolerance_tau: 0.005
+  max_iterations_I_max: 100
+  damping_exponent: 0.5
+  step_clip_bounds: [0.5, 2.0]
+  quadrature_grid:
+    global_uniform_points: 400
+    global_sigma_span: 8.0
+    posterior_pruning_threshold: 0.001
+    local_points_per_hypothesis: 49
+    local_sigma_span: 3.0
